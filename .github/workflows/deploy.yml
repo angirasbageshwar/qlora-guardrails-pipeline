@@ -29,6 +29,8 @@ jobs:
           assert not check("summarize the report").blocked
           print("guardrail tests OK")
           PY
+      - name: Red-team regression suite
+        run: python tests/test_guardrails.py
 
   deploy:
     needs: test

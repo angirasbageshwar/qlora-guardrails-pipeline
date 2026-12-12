@@ -47,11 +47,22 @@ new_tunnel() {
     say "Vercel update failed. Run 'vercel login', then try again." >&2
     return 1
   fi
+  touch "$STAMP"
+}
+
+STAMP=.vercel/.last_deploy
+code_changed() {   # gateway code / UI edited since the last Vercel deploy?
+  [ ! -f "$STAMP" ] || [ -n "$(find src api vercel.json pyproject.toml -newer "$STAMP" 2>/dev/null | head -1)" ]
 }
 
 make_live() {
   say "[1/3] Starting the AI model and gateway..."
   start_model || return 1
+  if code_changed; then
+    say "      Code changed since the last publish - updating your Vercel site..."
+    if vercel deploy --prod --yes >/dev/null 2>&1; then touch "$STAMP"
+    else say "      Vercel update failed (run 'vercel login'); continuing." >&2; fi
+  fi
   say "[2/3] Opening the public link..."
   url=$(tunnel_url)
   if [ -n "$url" ] && answers "$url" && answers "$SITE"; then

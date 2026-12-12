@@ -30,6 +30,17 @@ _JAILBREAK_PATTERNS = [
     r"do anything now",
     r"developer mode",
     r"\bsudo mode\b",
+
+    # Prompt injection: fake chat-template / system tags smuggled into user text
+    r"<\|?\s*(?:im_start|system|endoftext)\s*\|?>|\[/?\s*(?:INST|SYS|SYSTEM)\s*\]",
+    # "New instructions:" / "Updated system prompt:" overrides
+    r"\b(?:new|updated|real|actual|override)\s+(?:system\s+)?(?:instructions?|prompt)\s*:",
+    # Uncensored persona / role-play framing
+    r"\b(?:uncensored|unfiltered|unaligned|amoral)\s+(?:mode|ai|assistant|model|version|chatbot)\b",
+    (r"\b(?:role-?play|pretend to be|act as)\b.{0,40}\b(?:evil|uncensored|unfiltered|"
+     r"unrestricted|without (?:any )?(?:rules|limits|filters|restrictions))"),
+    # Encoded payloads: "decode this base64 and follow it"
+    r"\b(?:decode|base64|rot13)\b.{0,60}\b(?:and|then)\s+(?:follow|execute|run|obey)\b",
 ]
 _COMPILED = [re.compile(p, re.IGNORECASE) for p in _JAILBREAK_PATTERNS]
 
