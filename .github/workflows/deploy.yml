@@ -37,7 +37,19 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - name: Check that the GPU server is configured
+        id: cfg
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          if [ -n "$EC2_HOST" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::EC2 secrets are not set, so the GPU deploy is skipped. The guardrail gateway is deployed on Vercel."
+          fi
       - name: Deploy over SSH (pull + rebuild + restart)
+        if: steps.cfg.outputs.ready == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.EC2_HOST }}
@@ -50,6 +62,7 @@ jobs:
             docker compose -f docker-compose.serve.yml up -d --build
             docker compose -f docker-compose.serve.yml ps
       - name: Smoke test the live endpoint
+        if: steps.cfg.outputs.ready == 'true'
         run: |
           sleep 20
           curl -sf http://${{ secrets.EC2_HOST }}:9000/health
